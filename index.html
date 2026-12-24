@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#14532d"><title>Order Calculator</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#17211b;background:#f3f6f3}
+*{box-sizing:border-box} body{margin:0} header{background:#14532d;color:white;padding:18px 16px 14px;position:sticky;top:0;z-index:2}
+h1{font-size:21px;margin:0 0 12px} .tabs{display:flex;gap:8px} .tab{flex:1;border:1px solid #ffffff88;background:transparent;color:white;padding:11px;border-radius:10px;font-weight:700;font-size:15px} .tab.active{background:white;color:#14532d}
+main{padding:12px;max-width:760px;margin:auto} .hint{font-size:13px;color:#526157;margin:4px 2px 12px}
+.row{background:white;border:1px solid #e0e8e1;border-radius:12px;padding:12px;margin-bottom:9px;display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;align-items:center}
+.sku{font-weight:700;font-size:14px;line-height:1.25} .tp{font-size:12px;color:#64746a;margin-top:5px} .qty{width:100%;padding:10px 7px;border:1px solid #cbd7cd;border-radius:8px;font-size:17px;text-align:center}
+.details{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#64746a;border-top:1px solid #edf1ed;padding-top:8px} .details b{color:#17211b;font-size:13px}
+.summary{position:sticky;bottom:0;background:#fff;border:1px solid #d9e4da;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 -4px 18px #0000000a}
+.sumline{display:flex;justify-content:space-between;margin:4px 0;font-size:14px} .grand{font-size:20px;font-weight:800;color:#14532d;border-top:1px solid #e5ece6;padding-top:9px;margin-top:9px}
+.actions{display:flex;gap:8px;margin-top:12px} button.action{flex:1;border:0;border-radius:9px;padding:11px;font-weight:700;background:#e8f1e9;color:#14532d} button.primary{background:#14532d;color:white}
+footer{font-size:11px;text-align:center;color:#7a887e;padding:10px 0 24px}
+</style></head>
+<body>
+<header><h1>Order Calculator</h1><div class="tabs">
+<button class="tab active" id="tab45" onclick="setRate(4.5)">4.5% Discount</button>
+<button class="tab" id="tab25" onclick="setRate(2.5)">2.5% Discount</button>
+</div></header>
+<main><div class="hint">Har product ki quantity likhein. Discount aur total automatic calculate honge.</div>
+<div id="items"></div>
+<section class="summary">
+<div class="sumline"><span>Selected items</span><b id="count">0</b></div>
+<div class="sumline"><span>Total discount</span><b id="discount">0.00</b></div>
+<div class="sumline grand"><span>Grand total</span><span id="grand">0.00</span></div>
+<div class="actions"><button class="action" onclick="resetAll()">Reset quantities</button><button class="action primary" onclick="copySummary()">Copy order</button></div>
+</section><footer>TP prices are taken from your uploaded Excel sheet.</footer></main>
+<script>
+const products=[{"sku": "CAC T10", "tp": 303.45}, {"sku": "CAC T20", "tp": 557.6}, {"sku": "ENO SIB 14S", "tp": 261.8}, {"sku": "ENO 72S", "tp": 1346.46}, {"sku": "HYDROZOLE", "tp": 280.5}, {"sku": "P. TABLETS", "tp": 648.48}, {"sku": "P.CF DAY", "tp": 510.0}, {"sku": "P. DROPS", "tp": 86.1}, {"sku": "P. EXTEND", "tp": 136.48}, {"sku": "P.EXTRA", "tp": 595.0}, {"sku": "P. FORT", "tp": 121.08}, {"sku": "P. SYP", "tp": 131.97}, {"sku": "P. ULTRA", "tp": 127.5}, {"sku": "P. NIGHT", "tp": 195.84}, {"sku": "QALSIUM D", "tp": 306.0}, {"sku": "T. DAY TABLT", "tp": 306.0}, {"sku": "T. DAY SYP", "tp": 127.5}, {"sku": "VOLTRAL 1%  20G", "tp": 170.0}, {"sku": "VOLTRAL  50G", "tp": 382.5}, {"sku": "VOLTRAL 2% 20G", "tp": 212.5}, {"sku": "VOLTRAL 2% 40G", "tp": 399.5}];
+let rate=4.5;
+function money(n){return Number(n).toFixed(2)}
+function setRate(r){rate=r;document.getElementById('tab45').classList.toggle('active',r===4.5);document.getElementById('tab25').classList.toggle('active',r===2.5);render()}
+function render(){
+ const holder=document.getElementById('items');
+ holder.innerHTML=products.map((p,i)=>`<div class="row">
+ <div><div class="sku">${p.sku}</div><div class="tp">TP: ${money(p.tp)}</div></div>
+ <input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="QTY" id="q${i}" oninput="calculate()">
+ <div class="details"><span>DISC / unit: <b id="d${i}">${money(p.tp*rate/100)}</b></span><span>Line total: <b id="t${i}">0.00</b></span></div>
+ </div>`).join('');
+ calculate();
+}
+function calculate(){
+ let total=0,discTotal=0,count=0;
+ products.forEach((p,i)=>{
+  const q=Math.max(0,Number(document.getElementById('q'+i)?.value||0));
+  const d=p.tp*rate/100, line=(p.tp-d)*q;
+  document.getElementById('d'+i).textContent=money(d);
+  document.getElementById('t'+i).textContent=money(line);
+  total+=line;discTotal+=d*q;if(q>0)count+=q;
+ });
+ document.getElementById('count').textContent=count;
+ document.getElementById('discount').textContent=money(discTotal);
+ document.getElementById('grand').textContent=money(total);
+}
+function resetAll(){products.forEach((p,i)=>document.getElementById('q'+i).value='');calculate()}
+function copySummary(){
+ let lines=['Order Calculator - '+rate+'% discount'];
+ products.forEach((p,i)=>{let q=Number(document.getElementById('q'+i).value||0);if(q>0)lines.push(p.sku+' | TP '+money(p.tp)+' | QTY '+q+' | DISC '+money(p.tp*rate/100)+' | TOTAL '+money((p.tp-p.tp*rate/100)*q));});
+ lines.push('Grand total: '+document.getElementById('grand').textContent);
+ const text=lines.join('\n');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>alert('Order copied')).catch(()=>fallbackCopy(text));else fallbackCopy(text);
+}
+function fallbackCopy(text){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();alert('Order copied')}
+render();
+</script></body></html>
