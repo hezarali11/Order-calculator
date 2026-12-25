@@ -64,6 +64,19 @@ function copySummary(){
  const text=lines.join('\n');
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>alert('Order copied')).catch(()=>fallbackCopy(text));else fallbackCopy(text);
 }
-function fallbackCopy(text){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();alert('Order copied')}
-render();
-</script></body></html>
+async function fallbackCopy(text){
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF();
+    pdf.setFontSize(12);
+    const lines = pdf.splitTextToSize(text, 180);
+    pdf.text(lines, 15, 20);
+    const blob = pdf.output('blob');
+    const file = new File([blob], 'Order.pdf', {type:'application/pdf'});
+
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({files:[file], title:'Order PDF'});
+    } else {
+        pdf.save('Order.pdf');
+        alert('PDF save ho gayi. Ab WhatsApp par bhej dein.');
+    }
+}
