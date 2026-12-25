@@ -28,7 +28,7 @@ jobs:
 
       - name: Extract Android project
         run: |
-          unzip -q Hezar orderAndroidProject.zip -d project
+          unzip -q "Hezar orderAndroidProject.zip" -d project
 
       - name: Build APK
         run: gradle -p project assembleDebug
