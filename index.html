@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,8 +6,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#14532d">
 <title>Order Calculator</title>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#17211b;background:#f3f6f3}
@@ -55,7 +54,7 @@ footer{font-size:11px;text-align:center;color:#7a887e;padding:10px 0 24px}
 
 <div class="actions">
 <button class="action" onclick="resetAll()">Reset quantities</button>
-<button class="action primary" onclick="shareOrderPDF()">PDF WhatsApp Share</button>
+<button class="action primary" onclick="shareOrderImage()">Share Image</button>
 </div>
 </section>
 
@@ -89,7 +88,9 @@ const products=[
 
 let rate=4.5;
 
-function money(n){return Number(n).toFixed(2)}
+function money(n){
+return Number(n).toFixed(2);
+}
 
 function setRate(r){
 rate=r;
@@ -100,81 +101,183 @@ render();
 
 function render(){
 const holder=document.getElementById('items');
+
 holder.innerHTML=products.map((p,i)=>`
 <div class="row">
 <div>
 <div class="sku">${p.sku}</div>
 <div class="tp">TP: ${money(p.tp)}</div>
 </div>
-<input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="QTY" id="q${i}" oninput="calculate()">
+<input class="qty" type="number" min="0" step="1"
+inputmode="numeric" placeholder="QTY" id="q${i}"
+oninput="calculate()">
 <div class="details">
 <span>DISC / unit: <b id="d${i}">${money(p.tp*rate/100)}</b></span>
 <span>Line total: <b id="t${i}">0.00</b></span>
 </div>
 </div>`).join('');
+
 calculate();
 }
 
 function calculate(){
 let total=0,discTotal=0,count=0;
+
 products.forEach((p,i)=>{
 const q=Math.max(0,Number(document.getElementById('q'+i)?.value||0));
 const d=p.tp*rate/100;
 const line=(p.tp-d)*q;
+
 document.getElementById('d'+i).textContent=money(d);
 document.getElementById('t'+i).textContent=money(line);
+
 total+=line;
 discTotal+=d*q;
+
 if(q>0)count+=q;
 });
+
 document.getElementById('count').textContent=count;
 document.getElementById('discount').textContent=money(discTotal);
 document.getElementById('grand').textContent=money(total);
 }
 
 function resetAll(){
-products.forEach((p,i)=>document.getElementById('q'+i).value='');
+products.forEach((p,i)=>{
+document.getElementById('q'+i).value='';
+});
 calculate();
 }
 
-function makeOrderText(){
-let lines=['Order Calculator - '+rate+'% discount'];
+async function shareOrderImage(){
+try{
+const selected=[];
+
 products.forEach((p,i)=>{
-let q=Number(document.getElementById('q'+i).value||0);
+const q=Math.max(0,Number(document.getElementById('q'+i).value||0));
+
 if(q>0){
-lines.push(p.sku+' | TP '+money(p.tp)+' | QTY '+q+' | DISC '+money(p.tp*rate/100)+' | TOTAL '+money((p.tp-p.tp*rate/100)*q));
+const discount=p.tp*rate/100;
+selected.push({
+sku:p.sku,
+tp:p.tp,
+qty:q,
+discount:discount,
+lineTotal:(p.tp-discount)*q
+});
 }
 });
-lines.push('Grand total: '+document.getElementById('grand').textContent);
-return lines.join('\n');
-}
 
-async function shareOrderPDF(){
-try{
-if(!window.jspdf){
-alert('PDF library load nahi hui. Internet check karein.');
+if(selected.length===0){
+alert('Pehle kisi product ki quantity likhein.');
 return;
 }
 
-const {jsPDF}=window.jspdf;
-const pdf=new jsPDF();
-pdf.setFontSize(12);
-pdf.text(pdf.splitTextToSize(makeOrderText(),180),15,20);
+const totalDiscount=selected.reduce((s,p)=>s+p.discount*p.qty,0);
+const grandTotal=selected.reduce((s,p)=>s+p.lineTotal,0);
 
-const blob=pdf.output('blob');
-const file=new File([blob],'Order.pdf',{type:'application/pdf'});
+const width=1000;
+const rowHeight=76;
+const top=250;
+const height=top+selected.length*rowHeight+230;
+
+const canvas=document.createElement('canvas');
+canvas.width=width;
+canvas.height=height;
+
+const ctx=canvas.getContext('2d');
+
+// White background
+ctx.fillStyle='#ffffff';
+ctx.fillRect(0,0,width,height);
+
+// Header
+ctx.fillStyle='#14532d';
+ctx.fillRect(0,0,width,150);
+
+ctx.fillStyle='#ffffff';
+ctx.font='bold 46px Arial';
+ctx.fillText('ORDER CALCULATOR',40,65);
+
+ctx.font='28px Arial';
+ctx.fillText(rate+'% Discount',40,112);
+
+// Table heading
+ctx.fillStyle='#e8f1e9';
+ctx.fillRect(25,175,width-50,65);
+
+ctx.fillStyle='#14532d';
+ctx.font='bold 23px Arial';
+ctx.fillText('Product',45,216);
+ctx.fillText('TP',390,216);
+ctx.fillText('QTY',530,216);
+ctx.fillText('Discount',640,216);
+ctx.fillText('Total',820,216);
+
+// Product rows
+ctx.font='22px Arial';
+
+selected.forEach((p,i)=>{
+const y=top+i*rowHeight;
+
+ctx.fillStyle=i%2===0?'#f7faf7':'#ffffff';
+ctx.fillRect(25,y,width-50,rowHeight);
+
+ctx.fillStyle='#17211b';
+ctx.fillText(p.sku,45,y+45);
+ctx.fillText(money(p.tp),390,y+45);
+ctx.fillText(String(p.qty),530,y+45);
+ctx.fillText(money(p.discount),640,y+45);
+ctx.fillText(money(p.lineTotal),820,y+45);
+
+ctx.strokeStyle='#e0e8e1';
+ctx.beginPath();
+ctx.moveTo(25,y+rowHeight);
+ctx.lineTo(width-25,y+rowHeight);
+ctx.stroke();
+});
+
+// Summary
+const summaryY=top+selected.length*rowHeight+35;
+
+ctx.fillStyle='#e8f1e9';
+ctx.fillRect(25,summaryY,width-50,145);
+
+ctx.fillStyle='#17211b';
+ctx.font='bold 25px Arial';
+ctx.fillText('Total Discount: '+money(totalDiscount),50,summaryY+48);
+
+ctx.fillStyle='#14532d';
+ctx.font='bold 35px Arial';
+ctx.fillText('GRAND TOTAL: '+money(grandTotal),50,summaryY+108);
+
+const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+
+if(!blob){
+throw new Error('Image nahi ban saki.');
+}
+
+const file=new File([blob],'Order.png',{type:'image/png'});
 
 if(navigator.canShare && navigator.canShare({files:[file]})){
 await navigator.share({
 files:[file],
-title:'Order PDF'
+title:'Order Image'
 });
 }else{
-pdf.save('Order.pdf');
-alert('PDF save ho gayi. Ab WhatsApp par attach karein.');
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;
+a.download='Order.png';
+a.click();
+
+setTimeout(()=>URL.revokeObjectURL(url),3000);
+
+alert('Order ki picture save karne ki koshish ki gayi hai. Ab WhatsApp mein attach karein.');
 }
+
 }catch(error){
-alert('PDF share nahi ho saki: '+error.message);
+alert('Image share nahi ho saki: '+error.message);
 }
 }
 
