@@ -21,8 +21,7 @@ jobs:
       - name: Extract Android project
         run: |
           mkdir -p project
-          unzip -q "Order calculater.zip" -d project
-
+          unzip -q "OrderCalculatorAndroidProject.zip" -d project
       - name: Find Gradle project
         run: |
           find project -name settings.gradle -o -name settings.gradle.kts
