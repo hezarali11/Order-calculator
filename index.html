@@ -38,6 +38,15 @@ footer{font-size:11px;text-align:center;color:#7a887e;padding:10px 0 24px}
 <header>
 <h1>Order Calculator</h1>
 <div class="tabs">
+  <div class="panel">
+  <label for="customerName"><b>Customer Name:</b></label>
+  <input
+    type="text"
+    id="customerName"
+    placeholder="Enter Customer Name"
+    style="width:100%;padding:12px;margin-top:8px;border:1px solid #ccc;border-radius:8px;font-size:16px;"
+  >
+</div>
 <button class="tab active" id="tab45" onclick="setRate(4.5)">4.5% Discount</button>
 <button class="tab" id="tab25" onclick="setRate(2.5)">2.5% Discount</button>
 </div>
@@ -63,8 +72,14 @@ footer{font-size:11px;text-align:center;color:#7a887e;padding:10px 0 24px}
 
 <script>
 const products=[
-{"sku":"CAC T10","tp":303.45},
-{"sku":"CAC T20","tp":557.6},
+{"sku":"CAC T10 ORG","tp":303.45}, 
+{"sku":"CAC T10 LMN","tp":303.45},
+{"sku":"CAC T10 COL","tp":303.45},
+{"sku":"CAC T10 MNG","tp":303.45},
+{"sku":"CAC T20 ORG","tp":557.6},
+{"sku":"CAC T20 LMN","tp":557.6},  
+ {"sku":"CAC T20 MNG","tp":557.6}, 
+{"sku":"CAC T20 COL","tp":557.6},
 {"sku":"ENO SIB 14S","tp":261.8},
 {"sku":"ENO 72S","tp":1346.46},
 {"sku":"HYDROZOLE","tp":280.5},
